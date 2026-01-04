@@ -9,7 +9,7 @@ from train_model import (
     chebyshev_diff_matrix,
     get_clenshaw_curtis_weights,
     DeepONet,
-    get_loss,
+    compute_loss,
     cheb_sensors,
     apply_barycentric_interpolate,
 )
@@ -24,6 +24,14 @@ from source_functions import (
 
 
 class DeepONetMathTests(unittest.TestCase):
+
+    def test_cheb_nodes_desc_order(self):
+        N_sensors = 10
+        x_N = cheb_sensors(N_sensors)
+        self.assertEqual(x_N[0], 1)     # start with first node 1
+        self.assertEqual(x_N[-1], -1)   # end with last node -1
+
+
     def test_chebyshev_diff_matrix_shape_and_row_sum(self):
         N = 4
         x, D = chebyshev_diff_matrix(N)
@@ -253,7 +261,7 @@ class DeepONetMathTests(unittest.TestCase):
         barycentric_weights = barycentric_weights_cheb(x_N)
 
         # Loss with exact solution should be small
-        loss = get_loss(u_exact, f_exact, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights)
+        loss = compute_loss(u_exact, f_exact, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights)
 
         self.assertLess(
             loss.item(), 1e-4,

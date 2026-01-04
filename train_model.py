@@ -201,9 +201,12 @@ class DeepONet(nn.Module):
         return u_padded
 
 
-def get_loss(u, f, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights):
+def compute_loss(u, f, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights):
     # u  = u.to(torch.device("cpu"), dtype=torch.float64)
     d2u = torch.matmul(D2, u)
+
+    # TODO replace with chebfun coeff method
+
     # u  = u.to(torch.device("cpu"), dtype=torch.float32)
     # d2u  = u.to(torch.device("cpu"), dtype=torch.float32)
 
@@ -218,7 +221,11 @@ def get_loss(u, f, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights):
 
     Y_exact = math.sqrt(len(x_M)) * Q * Lu
     Y_hat = math.sqrt(len(x_M)) * Q * f_M 
-    loss = mse(Y_exact, Y_hat) 
+    pde_loss = mse(Y_exact, Y_hat) 
+
+    # bc_loss = norm(u[0]-a) + norm(u[-1]-b)
+    bc_loss = 0
+    loss = pde_loss + bc_loss
 
     return loss
 
@@ -226,7 +233,7 @@ def get_loss(u, f, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights):
 def train_step(x_N, x_M, f_N, f_M, D2, Q, model, opt, k_val, barycentric_weights):
     opt.zero_grad()
     u_pred = model(f_N, x_N)  # Output shape: (1, N_sensors) after padding
-    loss = get_loss(u_pred, f_N, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights)
+    loss = compute_loss(u_pred, f_N, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights)
     loss.backward() 
     opt.step()
     return loss.item()
@@ -247,7 +254,7 @@ def exact_solution(x, k_val, forcing_function_type):
 def validate_loss_of_solution(x_N, x_M, D2, Q, f_M, k_val, barycentric_weights, forcing_function_type):
     f = forcing_function(x_N, forcing_function_type)
     u = exact_solution(x_N, k_val, forcing_function_type)
-    loss = get_loss(u, f, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights)
+    loss = compute_loss(u, f, x_N, x_M, D2, Q, f_M, k_val, barycentric_weights)
     print("Exact solution loss: {:.3e}".format(loss))
 
 
